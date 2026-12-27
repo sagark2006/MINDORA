@@ -1,4 +1,4 @@
-
+import authRoutes from "./routes/authRoutes.js";
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
@@ -12,6 +12,8 @@ const app = express();
 // Middleware
 app.use(cors());
 app.use(express.json());
+// Authentication routes
+app.use("/api/auth", authRoutes);
 
 // Test API
 app.get("/", (req, res) => {

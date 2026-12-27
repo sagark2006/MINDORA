@@ -13,7 +13,7 @@ const studentSchema = new mongoose.Schema(
             required: true,
             unique: true,
             lowercase: true,
-            trim: ture
+            trim: true
         },
 
         password: {
