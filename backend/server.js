@@ -23,6 +23,7 @@ app.get("/", (req, res) => {
     });
 });
 
+
 // Database connection and server startup
 const startServer = async () => {
     await connectDB();

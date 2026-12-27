@@ -43,6 +43,11 @@ const studentSchema = new mongoose.Schema(
             default: ""
         },
 
+        profilePicturePublicId: {
+             type: String,
+             default: ""
+        },
+
         skills: [{
             type: String,
             trim: true

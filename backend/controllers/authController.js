@@ -1,4 +1,4 @@
-
+import cloudinary from "../config/cloudinary.js";
 import Student from "../models/Student.js";
 import Institution from "../models/Institution.js";
 
@@ -241,6 +241,199 @@ export const getMe = async (req, res) => {
         res.status(500).json({
             success: false,
             message: "Unable to fetch profile"
+        });
+    }
+};
+
+// Update student profile
+
+
+export const updateProfile = async (req, res) => {
+    try {
+        const {
+            name,
+            bio,
+            branch,
+            graduationYear,
+            skills,
+            interests
+        } = req.body;
+
+        // Find logged-in student
+        const student = await Student.findById(req.user.id);
+
+        if (!student) {
+            return res.status(404).json({
+                success: false,
+                message: "Student not found"
+            });
+        }
+
+        // Update only allowed fields
+        if (name !== undefined) {
+            if (typeof name !== "string" || !name.trim()) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Name cannot be empty"
+                });
+            }
+
+            student.name = name.trim();
+        }
+
+        if (bio !== undefined) {
+            if (typeof bio !== "string" || bio.length > 300) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Bio must be a string of maximum 300 characters"
+                });
+            }
+
+            student.bio = bio.trim();
+        }
+
+        if (branch !== undefined) {
+            student.branch = branch;
+        }
+
+        if (graduationYear !== undefined) {
+            const year = Number(graduationYear);
+
+            if (!Number.isInteger(year) || year < 2000 || year > 2100) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid graduation year"
+                });
+            }
+
+            student.graduationYear = year;
+        }
+
+        if (skills !== undefined) {
+            if (!Array.isArray(skills) ||
+                !skills.every(item => typeof item === "string")) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Skills must be an array of strings"
+                });
+            }
+
+            student.skills = skills.map(item => item.trim()).filter(Boolean);
+        }
+
+        if (interests !== undefined) {
+            if (!Array.isArray(interests) ||
+                !interests.every(item => typeof item === "string")) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Interests must be an array of strings"
+                });
+            }
+
+            student.interests = interests.map(item => item.trim()).filter(Boolean);
+        }
+
+        await student.save();
+
+        res.status(200).json({
+            success: true,
+            message: "Profile updated successfully",
+            student: {
+                id: student._id,
+                name: student.name,
+                email: student.email,
+                institution: student.institution,
+                branch: student.branch,
+                graduationYear: student.graduationYear,
+                bio: student.bio,
+                profilePicture: student.profilePicture,
+                skills: student.skills,
+                interests: student.interests
+            }
+        });
+
+    } catch (error) {
+        console.error("Update Profile Error:", error);
+
+        res.status(500).json({
+            success: false,
+            message: "Unable to update profile"
+        });
+    }
+};
+
+// Upload profile picture
+
+
+export const uploadProfilePicture = async (req, res) => {
+    try {
+        if (!req.file) {
+            return res.status(400).json({
+                success: false,
+                message: "Please select an image"
+            });
+        }
+
+        const student = await Student.findById(req.user.id);
+
+        if (!student) {
+            return res.status(404).json({
+                success: false,
+                message: "Student not found"
+            });
+        }
+
+        // Upload image to Cloudinary
+        const uploadResult = await new Promise((resolve, reject) => {
+            const stream = cloudinary.uploader.upload_stream(
+                {
+                    folder: "mindora/profile-pictures",
+                    resource_type: "image",
+                    transformation: [
+                        { width: 500, height: 500, crop: "fill" }
+                    ]
+                },
+                (error, result) => {
+                    if (error) {
+                        reject(error);
+                    } else {
+                        resolve(result);
+                    }
+                }
+            );
+
+            stream.end(req.file.buffer);
+        });
+
+        // Delete previous image after new upload succeeds
+        if (student.profilePicturePublicId) {
+            try {
+                await cloudinary.uploader.destroy(
+                    student.profilePicturePublicId
+                );
+            } catch (deleteError) {
+                console.error("Old image deletion failed:", deleteError.message);
+            }
+        }
+
+        // Save new image information
+        student.profilePicture = uploadResult.secure_url;
+        student.profilePicturePublicId = uploadResult.public_id;
+
+        await student.save();
+
+        res.status(200).json({
+            success: true,
+            message: "Profile picture uploaded successfully",
+            profilePicture: student.profilePicture
+        });
+
+    } catch (error) {
+        console.error("Image Upload Error:", error);
+
+        res.status(500).json({
+            success: false,
+            message: "Unable to upload profile picture"
         });
     }
 };
