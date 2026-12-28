@@ -15,6 +15,13 @@ const connectionSchema = new mongoose.Schema(
             required: true
         },
 
+        // Canonical ID pair prevents reverse duplicate requests
+        pairKey: {
+            type: String,
+            required: true,
+            unique: true
+        },
+
         status: {
             type: String,
             enum: ["pending", "accepted", "rejected"],
@@ -25,6 +32,9 @@ const connectionSchema = new mongoose.Schema(
         timestamps: true
     }
 );
+
+connectionSchema.index({ receiver: 1, status: 1 });
+connectionSchema.index({ sender: 1, status: 1 });
 
 const Connection = mongoose.model(
     "Connection",
