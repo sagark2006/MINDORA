@@ -1,3 +1,4 @@
+import studentRoutes from "./routes/studentRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import express from "express";
 import cors from "cors";
@@ -14,6 +15,8 @@ app.use(cors());
 app.use(express.json());
 // Authentication routes
 app.use("/api/auth", authRoutes);
+// Student discovery routes
+app.use("/api/students", studentRoutes);
 
 // Test API
 app.get("/", (req, res) => {
