@@ -1,6 +1,9 @@
 import studentRoutes from "./routes/studentRoutes.js";
 import connectionRoutes from "./routes/connectionRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
+import http from "http";
+import { initializeSocket } from "./socket/socket.js";
+import chatRoutes from "./routes/chatRoutes.js";
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
@@ -20,6 +23,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/students", studentRoutes);
 // Connection routes
 app.use("/api/connections", connectionRoutes);
+app.use("/api/chat", chatRoutes);
 
 // Test API
 app.get("/", (req, res) => {
@@ -30,15 +34,32 @@ app.get("/", (req, res) => {
 });
 
 
-// Database connection and server startup
+
+
+// Create HTTP server
+const httpServer = http.createServer(app);
+
+// Initialize Socket.IO
+initializeSocket(httpServer);
+
+// Start server after MongoDB connection
 const startServer = async () => {
-    await connectDB();
+    try {
+        await connectDB();
 
-    const PORT = process.env.PORT || 5000;
+        const PORT = process.env.PORT || 5000;
 
-    app.listen(PORT, () => {
-        console.log(`MINDORA Server running on port ${PORT}`);
-    });
+        httpServer.listen(PORT, () => {
+            console.log(`Server running on port ${PORT}`);
+            console.log("Socket.IO is ready");
+        });
+
+    } catch (error) {
+        console.error("Server startup failed:", error.message);
+        process.exit(1);
+    }
 };
 
 startServer();
+
+

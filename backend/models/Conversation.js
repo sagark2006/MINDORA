@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 
 const conversationSchema = new mongoose.Schema(
@@ -8,6 +7,12 @@ const conversationSchema = new mongoose.Schema(
             ref: "Student",
             required: true
         }],
+
+        participantKey: {
+            type: String,
+            required: true,
+            unique: true
+        },
 
         lastMessage: {
             type: mongoose.Schema.Types.ObjectId,
