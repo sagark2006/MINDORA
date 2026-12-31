@@ -16,7 +16,7 @@ const fileFilter = (req, file, cb) => {
         cb(new Error("Only JPG, PNG and WEBP images are allowed"));
     }
 };
-
+// hey changed uploadmiddleware to uploadMiddleware
 const upload = multer ({
     storage,
     fileFilter,
