@@ -1,4 +1,8 @@
 node_modules/
 .env
+.env.*
+!.env.example
 test-socket-b.js
 test-socket.js
+*.log
+npm-debug.log*

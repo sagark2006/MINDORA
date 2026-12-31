@@ -3,20 +3,22 @@ import jwt from "jsonwebtoken";
 
 export const protect = async (req, res, next) => {
     try {
-        let token;
+        const authHeader = req.headers.authorization;
 
-        // Read token from Authorization header
-        if (
-            req.headers.authorization &&
-            req.headers.authorization.startsWith("Bearer ")
-        ) {
-            token = req.headers.authorization.split(" ")[1];
+        // Check whether token exists
+        if (!authHeader || !authHeader.startsWith("Bearer ")) {
+            return res.status(401).json({
+                success: false,
+                message: "Not authorized. Please login."
+            });
         }
+
+        const token = authHeader.split(" ")[1];
 
         if (!token) {
             return res.status(401).json({
                 success: false,
-                message: "Not authorized. Please login."
+                message: "Token is missing."
             });
         }
 
@@ -26,7 +28,19 @@ export const protect = async (req, res, next) => {
             process.env.JWT_SECRET
         );
 
-        // Attach student ID to request
+        // Validate student ID inside token
+        if (
+            !decoded.id ||
+            typeof decoded.id !== "string" ||
+            !/^[0-9a-fA-F]{24}$/.test(decoded.id)
+        ) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid authentication token."
+            });
+        }
+
+        // Attach authenticated student ID
         req.user = {
             id: decoded.id
         };
@@ -36,7 +50,7 @@ export const protect = async (req, res, next) => {
     } catch (error) {
         return res.status(401).json({
             success: false,
-            message: "Invalid or expired token"
+            message: "Invalid or expired token."
         });
     }
 };

@@ -12,7 +12,9 @@ const onlineUsers = new Map();
 export const initializeSocket = (httpServer) => {
     io = new Server(httpServer, {
         cors: {
-            origin: process.env.CLIENT_URL || "http://localhost:3000",
+            origin: (process.env.CLIENT_URL || "http://localhost:3000")
+                .split(",")
+                .map(origin => origin.trim()),
             methods: ["GET", "POST"],
             credentials: true
         }
